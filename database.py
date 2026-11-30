@@ -1,6 +1,28 @@
+
 """Database functions for the KindSpeechCo assistant."""
 
+import re
 import sqlite3
+
+SSN_PATTERN = re.compile(
+    r"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{9})(?!\d)"
+)
+
+
+def reject_ssn(value):
+    """Prevent Social Security numbers from being stored."""
+    if isinstance(value, str) and SSN_PATTERN.search(value):
+        raise ValueError(
+            "Social Security numbers cannot be stored in this application."
+        )
+
+    if isinstance(value, dict):
+        for item in value.values():
+            reject_ssn(item)
+
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            reject_ssn(item)
 
 
 def connect(db_file):
@@ -27,6 +49,8 @@ def query_one(db_file, sql, parameters=()):
 
 def change(db_file, sql, parameters=()):
     """Run a database change and return the number of affected rows."""
+    reject_ssn(parameters)
+
     with connect(db_file) as connection:
         cursor = connection.execute(sql, parameters)
         return cursor.rowcount
@@ -102,6 +126,10 @@ def add_change_request(
     db_file, table_name, record_id, field_name, requested_value, reason
 ):
     """Submit a change request for staff approval."""
+    reject_ssn(
+        (table_name, requested_value, reason)
+    )
+
     sql = """
         INSERT INTO change_requests
         (table_name, record_id, field_name, requested_value, reason)
@@ -139,6 +167,8 @@ def review_request(db_file, request_id, decision, reviewed_by="Staff"):
     """Approve or reject a pending change request."""
     if decision not in ("Approved", "Rejected"):
         raise ValueError("Decision must be Approved or Rejected.")
+
+    reject_ssn(reviewed_by)
 
     with connect(db_file) as connection:
         request = connection.execute(

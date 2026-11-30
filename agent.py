@@ -1,5 +1,8 @@
+
 # agent.py
 # Author: Madison DiStefano
+
+import re
 
 HANDOFF_WORDS = [
     "diagnosis",
@@ -12,6 +15,32 @@ HANDOFF_WORDS = [
 
 MAX_TOOL_ROUNDS = 3
 MAX_MESSAGES = 20
+
+SSN_PATTERN = re.compile(
+    r"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{9})(?!\d)"
+)
+
+
+def contains_ssn(value):
+    """Check whether text contains a possible Social Security number."""
+    return isinstance(value, str) and bool(SSN_PATTERN.search(value))
+
+
+def redact_ssns(value):
+    """Remove possible Social Security numbers from text and tool results."""
+    if isinstance(value, str):
+        return SSN_PATTERN.sub("[REDACTED]", value)
+
+    if isinstance(value, dict):
+        return {
+            key: redact_ssns(item)
+            for key, item in value.items()
+        }
+
+    if isinstance(value, list):
+        return [redact_ssns(item) for item in value]
+
+    return value
 
 
 class KindSpeechAgent:
@@ -27,10 +56,17 @@ class KindSpeechAgent:
 
     def respond(self, user_message):
         """Record the message, choose a reply, and return it."""
-        self.history.append({"role": "user", "content": user_message})
+        if contains_ssn(user_message):
+            return (
+                "For privacy and security, please do not share Social Security "
+                "numbers. I cannot process that information."
+            )
+
+        safe_message = redact_ssns(user_message)
+        self.history.append({"role": "user", "content": safe_message})
         self.history = self.history[-MAX_MESSAGES:]
 
-        reply = self.choose_reply(user_message)
+        reply = self.choose_reply(safe_message)
 
         self.history.append({"role": "assistant", "content": reply})
         self.history = self.history[-MAX_MESSAGES:]
@@ -74,18 +110,19 @@ class KindSpeechAgent:
                 )
 
             if "text" in decision:
-                return decision["text"]
+                return redact_ssns(decision["text"])
 
             name = decision["tool"]
-            arguments = decision.get("arguments", {})
+            arguments = redact_ssns(decision.get("arguments", {}))
             result = self.tools.run(name, arguments, self.history)
+            safe_result = redact_ssns(result)
 
             self.history.append(
                 {
                     "role": "tool",
                     "tool_name": name,
                     "arguments": arguments,
-                    "content": result,
+                    "content": safe_result,
                 }
             )
             self.history = self.history[-MAX_MESSAGES:]

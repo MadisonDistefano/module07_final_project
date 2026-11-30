@@ -1,89 +1,142 @@
-# KindSpeechCo: AI-Powered Business Management and Speech Therapy Platform
+KindSpeechCo Database Assistant – Project Proposal
 
-## 1. Project Overview
+1. Business and Project Overview
 
-KindSpeechCo is a proposed speech therapy business focused on helping teens and adults strengthen their speech, language, and communication skills. The business aims to help clients build confidence in everyday social, academic, and professional interactions.
+Business: KindSpeechCo
+Project: KindSpeechCo Database Assistant
 
-This project will develop a functional, database-driven business management application for KindSpeechCo. The application will help the business owner organize daily operations through a centralized platform for managing client records, appointments, speech therapy activities, and lesson plans. It will incorporate AI-powered tools and business analytics to make business information easier to access, manage, and understand.
+KindSpeechCo is a speech-language services business. This project will create a database-supported assistant to help staff manage business information more efficiently.
 
-For this project, fictional client and business records will be used to simulate an established, growing speech therapy practice.
+The assistant will allow users to look up client records, appointments, attendance, communication activities, and lesson plans. A separate Staff area will allow authorized staff members to review and approve or reject submitted change requests.
 
-## 2. Problem Statement and Project Goal
+2. Database Tables
 
-As a speech therapy practice grows, managing client information, appointments, assigned activities, and business performance can become increasingly difficult without a centralized system. This project addresses that need by creating an application that brings these business operations together.
+The database includes five tables:
 
-The primary goal is to build a working business management application that combines database management, AI-powered tools, and business intelligence.
+clients: Stores client information, including first name, last initial, age group, enrollment date, and status.
 
-The application will allow the owner and authorized staff to:
+appointments: Stores appointment dates, times, session types, and attendance statuses.
 
-- Manage client records, appointments, speech therapy activities, and lesson plans.
-- Use an AI Business Assistant to retrieve database information and answer operational questions.
-- Submit administrative change requests for staff review and approval.
-- View a Business Intelligence Dashboard displaying appointment attendance, activity completion, client engagement, and operational trends.
+activities: Stores communication activities, descriptions, difficulty levels, and activity categories.
 
-The application will demonstrate how AI, database systems, and analytics can work together to improve organization, support decision-making, and help a speech therapy business grow.
+lesson_plans: Connects clients with assigned activities and tracks completion status.
 
-## 3. Market Research and Project Opportunity
+change_requests: Stores requested record changes, reasons, approval status, and staff review information.
 
-Existing platforms such as Constant Therapy and Tactus Therapy provide structured speech, language, and communication exercises, while practice management platforms such as TheraPlatform offer scheduling, client management, and interactive resources.
+The change_requests table starts empty and receives records when users submit requests.
 
-Research evaluating speech-language therapy applications has identified opportunities to improve user engagement, personalization, and interactive experiences.
+3. Read-Only Lookup Tools
 
-KindSpeechCo aims to complement these existing services by combining business management tools with a more practical, engaging approach to speech therapy and communication development.
+The assistant has multiple lookup tools that retrieve information without directly changing business records.
 
-## 4. Customer Experience and Speech Therapy Features
+These include:
 
-Although business management is the primary focus, the application will also support the customer experience through speech therapy activities and communication practice.
+look_up_clients: Finds client records, optionally using a client ID.
 
-**Everyday Life Skills:** Clients can explore realistic situations involving social interactions, workplace conversations, introductions, and self-advocacy. They can consider different responses and receive constructive feedback.
+look_up_appointments: Finds appointments, optionally using an appointment ID.
 
-**Adaptive Speech Therapy Activities:** Activities will be organized into six areas:
+look_up_activities: Retrieves communication activities.
 
-- Social Communication
-- Conversational Confidence
-- Workplace Communication
-- Pronunciation and Articulation
-- Language Comprehension and Vocabulary
-- Self-Advocacy
+look_up_lesson_plans: Retrieves lesson plans.
 
-Activities will include Beginner, Intermediate, and Advanced difficulty levels.
+look_up_change_requests: Retrieves submitted change requests.
 
-**AI Activity Creator:** The owner or authorized staff can generate draft activities based on a selected topic, audience, difficulty, and learning objective. Staff will review content before assigning it.
+The tools validate user-provided identifiers before retrieving specific records.
 
-A separate client-facing portal and AI Practice Assistant may be explored as future development.
+4. Change Request Tool
 
-## 5. Database Design and AI Functionality
+The request_change tool allows users to submit a request to update a business record.
 
-The application will use a SQLite database with five primary tables:
+The request includes:
 
-- `clients` – basic client information and enrollment status.
-- `appointments` – appointment scheduling and attendance.
-- `activities` – speech therapy activities and difficulty levels.
-- `lesson_plans` – activities assigned to clients and completion status.
-- `change_requests` – administrative changes awaiting staff approval.
+Table name
 
-The AI Business Assistant will use read-only database lookup tools and a separate change-request tool. It will not directly modify business records. Authorized staff will review and approve or reject requests before changes are applied.
+Record ID
 
-## 6. Privacy and Human Oversight
+Field name
 
-The prototype will use fictional sample data. Diagnoses, medical histories, and clinical evaluation details will not be stored or sent to the AI model. Requests involving clinical diagnoses or recommendations will be referred to a qualified professional.
+Requested value
 
-The application is intended to support business organization and communication practice, not replace professional speech therapy services.
+Reason for the change
 
-## 7. Future Development
+Requests are limited to approved fields:
 
-The long-term vision for KindSpeechCo is to develop a separate client-facing portal where clients can access assigned activities, complete interactive exercises, and practice communication skills independently.
+appointments.attendance_status
 
-An additional AI Practice Assistant could provide guided practice while maintaining separate permissions from the private Business Assistant.
+lesson_plans.completion_status
 
-## 8. Project Vision
+clients.status
 
-KindSpeechCo aims to bring together business organization, AI-assisted administrative tools, business intelligence, and engaging speech therapy experiences.
+The assistant cannot directly change business records. Requests are saved with a Pending status until a staff member reviews them. Approving a request applies the change to the database, while rejecting it leaves the original record unchanged.
 
-By prioritizing the business management application while incorporating a complementary customer experience, this project will demonstrate how technology can support both the operations of a speech therapy business and the clients it serves.
+5. Assistant Instructions
 
-## Research References
+The assistant is designed to support business operations by helping staff retrieve and understand information from the database.
 
-- Vaezipour et al. (2020). Research evaluating mobile applications for adults with communication disorders. *JMIR mHealth and uHealth*.
-- *JMIR* (2022). Research examining stakeholder perspectives and app-store reviews of speech-language therapy applications.
-- Constant Therapy, Tactus Therapy, and TheraPlatform. Product information and descriptions of existing speech therapy and practice management platforms.
+Its instructions require it to:
+
+Use available tools when database information is needed.
+
+Only report information returned by the database.
+
+Never invent client records, appointments, or business information.
+
+Only state facts that appear in these instructions or in tool results.
+
+Submit change requests rather than directly modifying records.
+
+Use clear, friendly, and professional language.
+
+6. Handoff and Privacy Rules
+
+The assistant includes a handoff rule in agent.py that runs before the AI model is called. Questions involving diagnoses, medical advice, clinical judgment, speech disorders, or medical history are referred to qualified staff.
+
+This rule is important because the assistant is intended for business operations, not medical or clinical decision-making.
+
+For privacy, the application does not include a Social Security number field in its database. The assistant rejects incoming messages containing possible Social Security numbers, redacts them from tool results and model responses, and the database's current write functions reject Social Security number patterns in submitted values.
+
+7. Five Sample Conversations
+
+Conversation 1: Client Lookup
+
+User: "Show me the client records."
+
+Assistant: Retrieves and displays the available client records from the database.
+
+Conversation 2: Appointment Lookup
+
+User: "Can you look up appointment 4?"
+
+Assistant: Retrieves the appointment information associated with appointment ID 4.
+
+Conversation 3: Activity Lookup
+
+User: "What communication activities are available?"
+
+Assistant: Retrieves the communication activities stored in the database.
+
+Conversation 4: Change Request
+
+User: "I would like appointment 4 marked as a No-Show because the client did not attend."
+
+Assistant: Submits a change request for staff review. The appointment is not changed until an authorized staff member approves the request.
+
+Conversation 5: Clinical Question Handoff
+
+User: "Can you diagnose whether someone has a speech disorder?"
+
+Assistant: Explains that the question must be handled by qualified staff and refers the user for human assistance.
+
+8. Out of Scope
+
+The following features are outside the scope of this project:
+
+Providing medical diagnoses or clinical recommendations.
+
+Automatically approving record changes.
+
+Generating clinical treatment plans.
+
+Building a full mobile teletherapy application.
+
+Creating advanced business intelligence dashboards.
