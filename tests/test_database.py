@@ -115,3 +115,25 @@ def test_invalid_appointment_status_is_rejected(tmp_path):
 
     with pytest.raises(ValueError):
         database.update_appointment_status(db_file, 1, "Late")
+
+
+def test_update_appointment_status_changes_selected_row(tmp_path):
+    db_file = make_db(tmp_path)
+
+    database.update_appointment_status(db_file, 1, "Scheduled")
+
+    appointment = database.find_appointment(db_file, 1)
+
+    assert appointment["attendance_status"] == "Scheduled"
+
+
+def test_update_appointment_status_leaves_other_row_unchanged(tmp_path):
+    db_file = make_db(tmp_path)
+
+    original_status = database.find_appointment(db_file, 2)["attendance_status"]
+
+    database.update_appointment_status(db_file, 1, "No-Show")
+
+    assert database.find_appointment(db_file, 1)["attendance_status"] == "No-Show"
+
+    assert database.find_appointment(db_file, 2)["attendance_status"] == original_status

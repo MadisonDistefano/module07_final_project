@@ -1,12 +1,9 @@
-
 """Database functions for the KindSpeechCo assistant."""
 
 import re
 import sqlite3
 
-SSN_PATTERN = re.compile(
-    r"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{9})(?!\d)"
-)
+SSN_PATTERN = re.compile(r"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{9})(?!\d)")
 
 
 def reject_ssn(value):
@@ -126,9 +123,7 @@ def add_change_request(
     db_file, table_name, record_id, field_name, requested_value, reason
 ):
     """Submit a change request for staff approval."""
-    reject_ssn(
-        (table_name, requested_value, reason)
-    )
+    reject_ssn((table_name, requested_value, reason))
 
     sql = """
         INSERT INTO change_requests

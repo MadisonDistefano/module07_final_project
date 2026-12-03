@@ -5,23 +5,35 @@ import json
 
 from ollama import ResponseError, chat
 
-MAX_MESSAGES = 20
+MAX_MESSAGES = 10
+
+MODEL_OPTIONS = {
+    "temperature": 0.2,
+    "num_predict": 180,
+}
 
 
 class OllamaModel:
-    """A real AI model that runs locally through Ollama."""
+    """A local AI model optimized for business assistance."""
 
     def __init__(self, model_name):
-        """Remember which model to ask."""
         self.model_name = model_name
 
     def reply(self, instructions, history):
-        """Send instructions and recent conversation to Ollama."""
+        """Generate a concise conversational response."""
+
         messages = [{"role": "system", "content": instructions}]
-        messages.extend(history[-MAX_MESSAGES:])
+
+        messages.extend(self.tool_messages(history[-MAX_MESSAGES:]))
 
         try:
-            response = chat(model=self.model_name, messages=messages)
+            response = chat(
+                model=self.model_name,
+                messages=messages,
+                options=MODEL_OPTIONS,
+                keep_alive="30m",
+            )
+
         except (ConnectionError, ResponseError) as error:
             print(f"Ollama error: {error}")
             return None
@@ -29,18 +41,21 @@ class OllamaModel:
         return response.message.content
 
     def decide(self, instructions, history, tools):
-        """Ask Ollama whether to reply or use a tool."""
-        messages = [{"role": "system", "content": instructions}]
-        messages.extend(self.tool_messages(history[-MAX_MESSAGES:]))
+        """Determine whether to respond or use a business tool."""
 
-        ollama_tools = self.format_tools(tools)
+        messages = [{"role": "system", "content": instructions}]
+
+        messages.extend(self.tool_messages(history[-MAX_MESSAGES:]))
 
         try:
             response = chat(
                 model=self.model_name,
                 messages=messages,
-                tools=ollama_tools,
+                tools=self.format_tools(tools),
+                options=MODEL_OPTIONS,
+                keep_alive="30m",
             )
+
         except (ConnectionError, ResponseError) as error:
             print(f"Ollama error: {error}")
             return None
@@ -49,6 +64,7 @@ class OllamaModel:
 
         if tool_calls:
             tool_call = tool_calls[0]
+
             return {
                 "tool": tool_call.function.name,
                 "arguments": tool_call.function.arguments,
@@ -57,14 +73,27 @@ class OllamaModel:
         return {"text": response.message.content}
 
     def format_tools(self, tools):
-        """Convert the project tool descriptions to Ollama format."""
+        """Convert business tools into Ollama format."""
+
         formatted = []
 
         for tool in tools:
             properties = {
-                name: {"type": "string", "description": description}
+                name: {
+                    "type": "string",
+                    "description": description,
+                }
                 for name, description in tool["arguments"].items()
             }
+
+            required = list(properties)
+
+            # IDs are optional when looking up records.
+            if tool["name"] in (
+                "look_up_clients",
+                "look_up_appointments",
+            ):
+                required = []
 
             formatted.append(
                 {
@@ -75,7 +104,7 @@ class OllamaModel:
                         "parameters": {
                             "type": "object",
                             "properties": properties,
-                            "required": list(properties),
+                            "required": required,
                         },
                     },
                 }
@@ -84,7 +113,8 @@ class OllamaModel:
         return formatted
 
     def tool_messages(self, history):
-        """Convert chatbot history into Ollama-compatible messages."""
+        """Convert chatbot history into Ollama messages."""
+
         messages = []
 
         for message in history:
@@ -104,15 +134,18 @@ class OllamaModel:
                 )
 
                 content = message["content"]
+
                 if not isinstance(content, str):
                     content = json.dumps(content, default=str)
 
                 messages.append(
                     {
                         "role": "tool",
+                        "tool_name": message["tool_name"],
                         "content": content,
                     }
                 )
+
             else:
                 messages.append(
                     {
